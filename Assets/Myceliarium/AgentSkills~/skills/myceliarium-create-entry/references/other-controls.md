@@ -37,8 +37,9 @@ protected override IEnumerable<IFieldEditTracker> CreateEditTrackers()
 }
 ```
 
-Then add the control to `UitkFieldValues.SetWithoutNotify`, and to the `Fields` class like
-any other field.
+Then handle the control wherever the entry shows values and applies edits, like any other
+field. With the `myceliarium-create-entry` templates, that's `UitkFieldValues.SetWithoutNotify`
+and the `Fields` class.
 
 Both bases need a control that derives from `BaseField<TValue>`. A control that opens its own
 window, such as `ColorField`, can lose focus before the user is done, so test undo on those
@@ -47,8 +48,8 @@ by hand, and tell the user if you couldn't.
 ## Lists and other structural changes
 
 Adding, removing and reordering aren't edits to a field, so each needs a command of its own.
-Have the subwindow raise an event, and the logic push the command, as with `AddItem` in the
-list template. For example, for moving an item:
+Have the subwindow raise an event, and the logic push the command. For example, for moving an
+item in a logic that keeps its items in `_items`:
 
 ```csharp
 public void MoveItem(int from, int to)

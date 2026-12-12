@@ -35,7 +35,8 @@ Copy `assets/EntryCheck.cs` to `Assets/EntryCheckTemp/Editor/`. Don't put it und
   ```
 
   `-checkEntry` can be repeated. Without it, every entry gets checked except Myceliarium's
-  own. Keep `-batchmode`, or windows will pop up on the user's screen. Allow up to 5 minutes.
+  own. Keep `-batchmode`, or windows will pop up on the user's screen. Allow a minute or two
+  per entry, and more if it has many fields. The script ends by itself if it gets stuck.
 - **The editor is open:** Unity can't open a project twice, so use the menu item
   **Window > Myceliarium Entry Check** (through Unity MCP tools if you have them, or by asking
   the user). To check only some entries, put their class names in `EntriesToCheck`, at the top

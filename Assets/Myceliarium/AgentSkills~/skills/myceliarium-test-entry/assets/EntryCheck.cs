@@ -32,7 +32,8 @@ public static class EntryCheck
 
     private const double SettleSeconds = 0.3;
     private const double SaveTimeoutSeconds = 8;
-    private const double TotalTimeoutSeconds = 240;
+    // Entries with many fields take a while, so what counts is the time without any result
+    private const double StuckAfterSeconds = 120;
     private const string RunningKey = "MyceliariumEntryCheck.Running";
 
     #region Running
@@ -63,7 +64,7 @@ public static class EntryCheck
     {
         _results.Clear();
         _failCount = 0;
-        _startTime = EditorApplication.timeSinceStartup;
+        _lastResultTime = EditorApplication.timeSinceStartup;
         _routines.Clear();
         _routines.Push(CheckAll());
         Application.logMessageReceived += OnLog;
@@ -72,7 +73,7 @@ public static class EntryCheck
 
     private static readonly List<string> _results = new List<string>();
     private static int _failCount;
-    private static double _startTime;
+    private static double _lastResultTime;
     private static readonly Stack<IEnumerator> _routines = new Stack<IEnumerator>();
 
     private static void OnLog(string message, string stackTrace, LogType type)
@@ -92,6 +93,7 @@ public static class EntryCheck
             _failCount++;
         }
 
+        _lastResultTime = EditorApplication.timeSinceStartup;
         string line = $"[EntryCheck] {kind} {_current}{what}";
         _results.Add(line);
         Debug.Log(line);
@@ -108,9 +110,9 @@ public static class EntryCheck
     {
         try
         {
-            if (EditorApplication.timeSinceStartup - _startTime > TotalTimeoutSeconds)
+            if (EditorApplication.timeSinceStartup - _lastResultTime > StuckAfterSeconds)
             {
-                Report("FAIL", "took too long");
+                Report("FAIL", "got stuck");
                 Finish();
                 return;
             }
@@ -353,6 +355,7 @@ public static class EntryCheck
             yield return CheckAddAndDelete(entry, root);
             yield return EnsureAnItemIsShown(entry);
         }
+        yield return CheckInnerLists(entry, root);
 
         var keys = FindFieldKeys(root);
         if (keys.Count == 0)
@@ -509,6 +512,86 @@ public static class EntryCheck
             FindList(root).SetSelection(0);
             yield return Wait(SettleSeconds);
         }
+    }
+
+    /// <summary>
+    /// For lists inside what's being edited, like the bonuses of a weapon: those that have
+    /// an Add button of their own and make a row of fields for each element. Leaves one
+    /// element in, so that the fields in its row get checked with the others.
+    /// </summary>
+    private static IEnumerator CheckInnerLists(IControlPanelEntry entry, VisualElement root)
+    {
+        var mainAdd = FindList(root) != null ?
+            FindButton(root, AddWords) :
+            null;
+        int buttonCount = FindInnerAddButtons(root, mainAdd).Count;
+        for (int i = 0; i < buttonCount; i++)
+        {
+            var buttons = FindInnerAddButtons(root, mainAdd);
+            if (i < buttons.Count)
+            {
+                yield return CheckInnerList(GetLogic(entry), root, buttons[i]);
+            }
+        }
+    }
+
+    private static List<Button> FindInnerAddButtons(VisualElement root, Button mainAdd)
+    {
+        return root.Query<Button>().ToList()
+            .Where(b => b != mainAdd && b.enabledInHierarchy)
+            .Where(b => $"{b.text} {b.name}".ToLowerInvariant().Contains("add"))
+            .ToList();
+    }
+
+    private static IEnumerator CheckInnerList(IControlPanelEntryLogic logic, VisualElement root,
+        Button add)
+    {
+        string what = $"'{add.text}' ({add.name})";
+        var before = FindFields(root);
+        Click(add);
+        yield return Wait(SettleSeconds);
+        int countAfter = FindFields(root).Count;
+        if (countAfter <= before.Count)
+        {
+            Report("NOTE", $"{what} doesn't add any fields, so it wasn't checked");
+            yield break;
+        }
+
+        if (!logic.CanUndo)
+        {
+            Report("FAIL", $"{what} can't be undone. Push a command to the logic's History.");
+            yield break;
+        }
+        logic.Undo();
+        yield return Wait(SettleSeconds);
+        Check(FindFields(root).Count == before.Count, $"undo reverts {what}");
+        logic.Redo();
+        yield return Wait(SettleSeconds);
+        Check(FindFields(root).Count == countAfter, $"redo repeats {what}");
+
+        // A button right next to the new fields should be the one that removes them
+        var remove = FindFields(root).LastOrDefault(IsInRowWithButton)?.parent.Children()
+            .OfType<Button>().FirstOrDefault(b => !AddWords.Any(b.name.ToLowerInvariant().Contains));
+        if (remove == null)
+        {
+            Report("NOTE", $"found no button to remove what {what} adds");
+            yield break;
+        }
+        Click(remove);
+        yield return Wait(SettleSeconds);
+        bool isRemoved = FindFields(root).Count == before.Count;
+        Check(isRemoved, $"the button in the row takes out what {what} added");
+        if (isRemoved && logic.CanUndo)
+        {
+            logic.Undo();
+            yield return Wait(SettleSeconds);
+            Check(FindFields(root).Count == countAfter, $"undo brings back what {what} added");
+        }
+    }
+
+    private static bool IsInRowWithButton(VisualElement field)
+    {
+        return field.parent.Children().OfType<Button>().Any();
     }
 
     private static IEnumerator CheckField(IControlPanelEntry entry, VisualElement root, string key)

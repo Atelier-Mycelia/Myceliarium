@@ -68,6 +68,38 @@ namespace AtMycelia.Myceliarium.Tests
             }
         }
 
+        /// <summary>
+        /// Each skill can be installed without the others, so they can't refer to each
+        /// other's files. What they share is duplicated, and has to be changed in both.
+        /// </summary>
+        [Test]
+        public void ShippedSkills_KeepSharedReferencesIdentical()
+        {
+            var firstTexts = new Dictionary<string, string>();
+            foreach (var skill in AgentSkillCatalog.FindShipped())
+            {
+                string references = Path.Combine(skill.SourceFolder, "references");
+                if (!Directory.Exists(references))
+                {
+                    continue;
+                }
+
+                foreach (string file in Directory.GetFiles(references))
+                {
+                    string name = Path.GetFileName(file);
+                    string text = File.ReadAllText(file).Replace("\r", string.Empty);
+                    if (firstTexts.TryGetValue(name, out string firstText))
+                    {
+                        Assert.That(text, Is.EqualTo(firstText), $"{name} in {skill.Name}");
+                    }
+                    else
+                    {
+                        firstTexts[name] = text;
+                    }
+                }
+            }
+        }
+
         [Test]
         public void Status_BeforeInstalling_IsNotInstalled()
         {
