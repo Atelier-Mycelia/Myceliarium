@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ModuleFactory = AtMycelia.Myceliarium.ControlPanelModuleFactory;
+using UnityDebug = UnityEngine.Debug;
 
 namespace AtMycelia.Myceliarium
 {
@@ -103,10 +104,12 @@ namespace AtMycelia.Myceliarium
             }
 
             SetSubs(false);
+            _currentLoad = null; // Its result would be for modules that are now gone
 
             // Before the tab and subwindow, since it unsubscribes from the latter
             Logic?.Dispose();
             Logic = null; // Its state is rebuilt (and its history dropped) by a reinit
+            LoadResult = null;
 
             // The subentry instances themselves are kept, so that reinitializing this
             // entry (Dispose, then Init with forceReinit) brings back the same objects
@@ -317,35 +320,123 @@ namespace AtMycelia.Myceliarium
         }
 
         /// <summary>
-        /// Meant to be overridden by subclasses that need to do some loading
-        /// before their subwindow is shown. When overriding ControlPanelEntry's
-        /// directly, best NOT call the base implementation.
+        /// Has the loader get the data, which ends up in OnLoadingDone. Does nothing if
+        /// that's already going on. When overriding this to load some other way, best NOT
+        /// call the base implementation; set LoadResult and call OnLoadingDone instead.
         /// </summary>
         protected virtual void HandleLoading()
         {
-            if (Loader != null)
+            bool isAlreadyLoading = _currentLoad != null;
+            if (isAlreadyLoading)
             {
-                Loader.Load(this, OnLoadingDone);
+                return;
             }
-            else
+
+            var request = new EntryLoadRequest(this, OnLoadSucceeded, OnLoadFailed);
+            _currentLoad = request;
+            if (Loader == null)
             {
-                OnLoadingDone();
+                // The logic still gets loaded (with nothing), so that the entry counts
+                // as loaded
+                request.ReportSuccess();
+                return;
+            }
+
+            try
+            {
+                Loader.Load(request);
+            }
+            catch
+            {
+                request.ReportFailure(); // Otherwise we'd be waiting for it forever
+                throw;
+            }
+        }
+
+        // Null when nothing is being loaded
+        private EntryLoadRequest _currentLoad;
+
+        private void OnLoadSucceeded(EntryLoadRequest request)
+        {
+            if (!TryFinish(request))
+            {
+                return;
+            }
+
+            // The user may have made changes while this was loading. Those win, even when
+            // they're still being typed.
+            Logic.CommitPendingEdits();
+            if (Logic.HasUnsavedChanges)
+            {
+                ShowSubwindowIfSelected();
+                return;
+            }
+
+            LoadResult = request.Result;
+            OnLoadingDone();
+        }
+
+        /// <summary>
+        /// Returns false if the request is from before we got disposed or reinitted, in
+        /// which case its outcome means nothing to us anymore.
+        /// </summary>
+        private bool TryFinish(EntryLoadRequest request)
+        {
+            if (request != _currentLoad)
+            {
+                return false;
+            }
+
+            _currentLoad = null;
+            return true;
+        }
+
+        private void ShowSubwindowIfSelected()
+        {
+            // Loading can finish after the user moved on to another entry, whose subwindow
+            // ours shouldn't cover. Selecting this one again shows it.
+            bool isSelected = _tab != null && _tab.IsSelected;
+            if (isSelected)
+            {
+                _subwindow?.Show();
             }
         }
 
         /// <summary>
+        /// What the loader got the last time it finished.
+        /// </summary>
+        protected object LoadResult { get; set; }
+
+        /// <summary>
         /// Hands the loader's result to the logic (which marks it as the saved state),
-        /// then shows the subwindow. Subclasses that need the subwindow to get something
-        /// from the logic before it's shown can override this.
+        /// then shows the subwindow, if this entry is the selected one. Subclasses that
+        /// need to give the subwindow something from the logic can override this, calling
+        /// the base first.
         /// </summary>
         protected virtual void OnLoadingDone()
         {
-            // Without a loader the logic still gets loaded (with nothing), so that the
-            // entry counts as loaded
-            var loadResult = Loader?.GetLoadResult<object>();
-            Logic.Load(loadResult);
+            Logic.Load(LoadResult);
             _subwindow?.Refresh();
-            _subwindow?.Show();
+            ShowSubwindowIfSelected();
+        }
+
+        private void OnLoadFailed(EntryLoadRequest request)
+        {
+            if (!TryFinish(request))
+            {
+                return;
+            }
+
+            string logMessage = $"{GetType().Name} couldn't be loaded. To try again, go to " +
+                $"another tab and back, or reinit the Control Panel.";
+			UnityDebug.LogWarning(logMessage);
+
+            // What was loaded before this is still there, so the user can keep using it.
+            // With nothing loaded, there'd only be empty fields to show.
+            if (IsLoaded)
+            {
+                ShowSubwindowIfSelected();
+            }
         }
 
         public virtual void Deselect()

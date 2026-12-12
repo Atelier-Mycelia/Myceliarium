@@ -1,5 +1,6 @@
 using AtMycelia.Myceliarium;
 using System;
+using UnityEngine;
 
 namespace AtMycelia.Myceliarium
 {
@@ -11,12 +12,27 @@ namespace AtMycelia.Myceliarium
     /// </summary>
     public abstract class ImmediateEntryLoader : ControlPanelEntryLoader
     {
+        /// <summary>
+        /// Returns the data. Raising an exception here counts as the loading failing.
+        /// </summary>
         protected abstract object Read();
 
-        public override void Load(IControlPanelEntry toLoadFor, Action onComplete = null)
+        public override void Load(EntryLoadRequest request)
         {
-            _loadResult = Read();
-            onComplete?.Invoke();
+            try
+            {
+                request.Result = Read();
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                request.ReportFailure();
+                return;
+            }
+
+            // Outside of the try, since an exception in what the entry does with the data
+            // isn't the loading failing
+            request.ReportSuccess();
         }
     }
 }

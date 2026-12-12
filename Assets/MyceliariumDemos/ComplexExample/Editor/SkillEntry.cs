@@ -71,16 +71,8 @@ namespace ComplexExample
 
 		protected override void OnLoadingDone()
 		{
-			var loadResult = Loader.GetLoadResult<SkillRegistry>();
-			SkillsLogic.Load(loadResult);
+			base.OnLoadingDone(); // Loads the logic, and shows the subwindow if we're selected
 			SkillWindow.ShowSkills(SkillsLogic.Skills);
-
-			// Loading also happens when the panel opens, when this may not be the
-			// selected entry, and its subwindow shouldn't cover that of the one that is.
-			if (_tab.IsSelected)
-			{
-				SkillWindow.Show();
-			}
 		}
 
 		/// <summary>

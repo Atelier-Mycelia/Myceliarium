@@ -94,11 +94,39 @@ Note: If your entry has no data to load from disk, you can skip this section.
 
 Which class to inherit from depends on where your data comes from:
 - **Data that's available right away**, like ScriptableObjects and other assets: inherit from `ImmediateEntryLoader` and override `object Read()` so that it returns the data. That's all there is to it. For reference, you may want to see the `NotepadLoader` class.
-- **Data you need to wait for**, like something you get from a server: inherit from `ControlPanelEntryLoader` and override `LoadProcess`, which is a coroutine. Once you have the data, store it in the inherited `_loadResult` field, then call `onComplete`.
+- **Data you need to wait for**, like something you get from a server: inherit from `ControlPanelEntryLoader` and override `IEnumerator LoadProcess(EntryLoadRequest request)`. Once you have the data, put it in `request.Result`:
 
-Either way, the entry hands the result to your logic's `AdoptState`.
+```csharp
+protected override IEnumerator LoadProcess(EntryLoadRequest request)
+{
+    var download = UnityWebRequest.Get(WeaponsUrl);
+    download.SendWebRequest();
+    while (!download.isDone)
+    {
+        yield return null; // Waits for the next editor update
+    }
 
-Note: `ImmediateEntryLoader` is available from version 0.7.1 onwards. In earlier versions, use `ControlPanelEntryLoader` for everything.
+    if (download.result != UnityWebRequest.Result.Success)
+    {
+        throw new Exception(download.error); // So that this counts as a failed load
+    }
+
+    request.Result = ParseWeapons(download.downloadHandler.text);
+}
+```
+
+You can also yield another coroutine of yours to wait for that one to finish. Unity's own things to wait for (like `WaitForSeconds`, or what `SendWebRequest` returns) **don't** work here, hence the loop.
+
+Either way, that's the whole job. The base class takes care of the rest:
+- The entry hands the result to your logic's `AdoptState`. **Don't** report that you're done by yourself
+- If your code throws, the loading counts as failed: the exception is logged, and the entry stays unloaded. Since savers skip entries that aren't loaded, your saved data is safe
+- If the user goes to another tab while yours is still loading, your subwindow stays hidden until they come back
+
+### Upgrading From 0.6.1 or Earlier
+Loaders worked differently before version 0.7.1:
+- If yours has nothing to wait for, inherit from `ImmediateEntryLoader`, and return the data from `Read`
+- Otherwise, change `LoadProcess` to take an `EntryLoadRequest`. Set `request.Result` instead of `_loadResult`, and remove the call to `onComplete`
+- If your entry calls `Loader.GetLoadResult` in `OnLoadingDone`, call `base.OnLoadingDone()` instead. It loads your logic for you. If you need the result itself, it's in the entry's `LoadResult` property
 
 ## Custom Saver Code
 Note: If the subwindow you want to code has no state you want to save to disk, you can skip this section.
@@ -140,7 +168,7 @@ Optionally, override these:
   - Here, you'll probably want to listen for your logic's events (so you can push changes to the subwindow) and your subwindow's events
   - Call the base first
 - `void OnLoadingDone`
-  - Here, the base implementation hands the result to your logic's `Load`, refreshes the subwindow and shows it. So if you override it, call the base first, then push the loaded state into the subwindow
+  - Here, the base implementation hands the result to your logic's `Load`, refreshes the subwindow and (if the entry is still the selected one) shows it. So if you override it, call the base first, then push the loaded state into the subwindow
 - `bool ShouldPreloadOnInit`
   - By default, an entry loads when it's selected. Return true if yours needs to be loaded as soon as the panel is built. Code that works with the loaded state should check `IsLoaded` rather than `IsInitted`. Why? The latter returning true doesn't necessarily mean the former will, too.
 

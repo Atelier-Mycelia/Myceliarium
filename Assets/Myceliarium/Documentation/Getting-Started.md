@@ -58,7 +58,7 @@ No need to get them found by hand. On editor load (and after every assembly relo
 1. `Init()` builds the entry's modules, in this order: the tab, the subentries, the subwindow, the loader and finally the logic (it comes last because it talks to the others). If `ShouldPreloadOnInit` is on, loading (steps 3 and 4 below) also happens here.
 2. `Select()` runs when the entry's tab is clicked (or when the panel restores its last selection).
 3. `HandleLoading()` has the loader get the saved data. It's skipped if the entry's logic has unsaved changes, so selecting an entry never throws away the user's edits.
-4. `OnLoadingDone()` hands the loader's result to the logic (`Load`), refreshes the subwindow and shows it.
+4. `OnLoadingDone()` hands the loader's result to the logic (`Load`), refreshes the subwindow and shows it (unless the user went to another tab in the meantime).
 5. `Dispose()` cleans up, logic first, then the tab and subwindow.
 
 Subentries are declared by overriding `CreateSubentries()`, which runs once. The instances are reused for the entry's lifetime, even when the panel is reinitialized. Each concrete entry type may appear only once across the whole tree.
@@ -66,6 +66,11 @@ Subentries are declared by overriding `CreateSubentries()`, which runs once. The
 Note that an entry can be initted without being loaded. `IsInitted` says the entry was built; `IsLoaded` says its state was loaded. Anything that works with the entry's state (a saver, for one) should check the latter.
 
 ## Saving And Loading
+
+When an entry gets loaded:
+- Its loader only has to get the data. Myceliarium takes it from there
+- A throwing loader counts as a failed load: the exception is logged, and the entry keeps what it had. If that was nothing, it stays unloaded, so savers leave its saved data alone
+- If the user made edits while the data was still loading, the edits win
 
 When the user presses Save, every saver gets to save each entry it's compatible with:
 - Savers only run for entries that are loaded. An entry nobody opened can't have been edited, so it's skipped without fuss
