@@ -30,18 +30,23 @@ namespace AtMycelia.Myceliarium
                 return;
             }
 
-            EditorApplication.delayCall += () =>
+            // Not delayCall, since Unity holds those back while it's in the background. Panels
+            // wait for this, so they'd stay empty until the user clicked on the editor.
+            EditorApplication.update += RunPassOnce;
+        }
+
+        private static void RunPassOnce()
+        {
+            EditorApplication.update -= RunPassOnce;
+            try
             {
-                try
-                {
-                    RefreshRegistry();
-                    CreateAllEntries();
-                }
-                finally
-                {
-                    _readiness.EndPass();
-                }
-            };
+                RefreshRegistry();
+                CreateAllEntries();
+            }
+            finally
+            {
+                _readiness.EndPass();
+            }
         }
 
         /// <summary>

@@ -33,7 +33,8 @@ namespace AtMycelia.Myceliarium
             if (entry.IsLoaded)
             {
                 Exception error = null;
-                var guarded = CoroutineGuard.Run(SaveProcess(request), thrown => error = thrown);
+                var guarded = CoroutineGuard.Run(CommitEditsThenSave(request),
+                    thrown => error = thrown);
                 while (guarded.MoveNext())
                 {
                     yield return guarded.Current;
@@ -59,6 +60,17 @@ namespace AtMycelia.Myceliarium
         {
             // 2 frames should be enough.
             yield return null; yield return null;
+        }
+
+        /// <summary>
+        /// A field that still has focus hasn't reported its edit yet, however long we wait.
+        /// Without committing it, the edit would be missing from what gets saved.
+        /// </summary>
+        private IEnumerator CommitEditsThenSave(EntrySaveRequest request)
+        {
+            var logic = (request.Entry as IEntryLogicOwner)?.Logic;
+            logic?.CommitPendingEdits();
+            yield return SaveProcess(request);
         }
 
         /// <summary>

@@ -189,6 +189,17 @@ namespace AtMycelia.Myceliarium.Tests
         }
 
         [Test]
+        public void CreateEditCommand_PutsTheValueInTheBioRightAway()
+        {
+            LoadWith(10);
+            var bio = _logic.Bios[0];
+
+            _logic.CreateEditCommand(EditOf("Summary", bio, "", "Still being typed"));
+
+            Assert.That(bio.Summary, Is.EqualTo("Still being typed"));
+        }
+
+        [Test]
         public void CreateEditCommand_HandlesEachKindOfValue()
         {
             LoadWith(10);

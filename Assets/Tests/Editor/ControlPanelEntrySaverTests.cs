@@ -116,6 +116,42 @@ namespace AtMycelia.Myceliarium.Tests
         }
 
         [Test]
+        public void SaveProcessSequence_CommitsPendingEditsBeforeSaving()
+        {
+            int savesWhenCommitted = -1;
+            var logic = new FakeLogic { OnCommit = () => savesWhenCommitted = _saver.TimesSaveProcessRan };
+            UseEntryWith(logic);
+
+            RunToTheEnd();
+
+            Assert.That(savesWhenCommitted, Is.EqualTo(0));
+            Assert.That(_saver.TimesSaveProcessRan, Is.EqualTo(1));
+            Assert.That(_outcomes, Is.EqualTo(new[] { "complete" }));
+        }
+
+        private void UseEntryWith(IControlPanelEntryLogic logic)
+        {
+            _request = new EntrySaveRequest(new FakeEntryWithLogic { Logic = logic },
+                onComplete: () => _outcomes.Add("complete"),
+                onFail: failedEntry => _outcomes.Add("fail"));
+        }
+
+        [Test]
+        public void SaveProcessSequence_CommittingThrows_ReportsFailureWithoutSaving()
+        {
+            UseEntryWith(new FakeLogic
+            {
+                OnCommit = () => throw new InvalidOperationException("Bad edit")
+            });
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Bad edit"));
+
+            RunToTheEnd();
+
+            Assert.That(_outcomes, Is.EqualTo(new[] { "fail" }));
+            Assert.That(_saver.TimesSaveProcessRan, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Save_IncompatibleEntry_ReportsFailureRightAway()
         {
             _saver.Compatible = false;
@@ -178,6 +214,21 @@ namespace AtMycelia.Myceliarium.Tests
             public void RemoveFromHierarchy() { }
             public void Select() { }
             public void Deselect() { }
+        }
+
+        private class FakeEntryWithLogic : FakeEntry, IEntryLogicOwner
+        {
+            public IControlPanelEntryLogic Logic { get; set; }
+            public IControlPanelSubwindow SubwindowIfAny => null;
+        }
+
+        private class FakeLogic : ControlPanelEntryLogic
+        {
+            public Action OnCommit = delegate { };
+
+            public override void CommitPendingEdits() => OnCommit();
+
+            protected override void AdoptState(object loadResult) { }
         }
         #endregion
     }

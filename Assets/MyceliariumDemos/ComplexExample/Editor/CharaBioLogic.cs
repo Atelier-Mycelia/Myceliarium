@@ -110,12 +110,15 @@ namespace ComplexExample
 		}
 
 		/// <summary>
-		/// Handles edits to the detail view's fields. The view has already put the value
-		/// into the bio, so the command is only recorded, not executed.
+		/// Handles edits to the detail view's fields. The fields already show the value, so
+		/// the command is only recorded, not executed. The bio may not have it yet, though:
+		/// the view only writes to it on focus-out, which can come after a save.
 		/// </summary>
 		public override IUndoableCommand CreateEditCommand(FieldEdit edit)
 		{
-			if (!(edit.Context is CharaBio))
+			bool isOurs = edit.Context is CharaBio bio &&
+				TrySetField(bio, edit.Field.name, edit.NewValue);
+			if (!isOurs)
 			{
 				return null;
 			}

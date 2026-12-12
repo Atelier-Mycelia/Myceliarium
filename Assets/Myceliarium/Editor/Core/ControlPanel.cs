@@ -128,6 +128,11 @@ namespace AtMycelia.Myceliarium
 
         public void OnReinitConfirmed()
         {
+            if (!_isBuilt) // Still waiting on the registry, so there's nothing to reinit
+            {
+                return;
+            }
+
             ControlPanelReinitializer.Reinit(_entries, _attacher, _selectionController);
             // Fresh entries start out clean without signalling anything, so check again
             _unsavedChangesTracker?.Refresh();
@@ -205,6 +210,19 @@ namespace AtMycelia.Myceliarium
 
         public virtual void CreateGUI()
         {
+            // A panel that was open when Unity closed gets restored at startup, before the
+            // registry has found the entries. Building it right then would leave it empty.
+            ControlPanelEntryRegistry.WhenReady(BuildGUI);
+        }
+
+        private void BuildGUI()
+        {
+            bool closedWhileWaiting = this == null;
+            if (closedWhileWaiting)
+            {
+                return;
+            }
+
             PreRootPrep(out bool success);
             if (!success)
             {
@@ -213,7 +231,10 @@ namespace AtMycelia.Myceliarium
             }
 
             RootPrep();
+            _isBuilt = true;
         }
+
+        private bool _isBuilt;
 
         /// <summary>
         /// By default, this func has success set to true. When overriding this, you
