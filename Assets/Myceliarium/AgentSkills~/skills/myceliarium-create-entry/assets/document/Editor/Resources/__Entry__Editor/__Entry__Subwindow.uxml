@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="__Entry__Subwindow.uss" />
+    <ui:VisualElement name="Root" class="subwindow-root">
+        <ui:Label text="__DisplayName__" class="header" />
+        <ui:TextField name="NameField" label="Name" />
+        <ui:TextField name="DescriptionField" label="Description" multiline="true" class="multiline-field" />
+        <ui:IntegerField name="PriceField" label="Price" />
+        <uie:ObjectField name="IconField" label="Icon" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="../Stylesheets/MyceliariumSkillsSubwindowStyle.uss" />
+    <ui:VisualElement name="Root" class="skills-root">
+        <ui:Label text="AI Skills" class="skills-header" />
+        <ui:Label text="Skills teach your AI agent how to build things with Myceliarium. Once one is installed, just ask your agent for what you want, such as &quot;add a Weapons tab to my control panel&quot;. You may need to restart the agent first." class="skills-text" />
+        <ui:DropdownField name="AgentDropdown" label="Install for" class="skills-dropdown" />
+        <ui:VisualElement class="skills-folder-row">
+            <ui:Label text="Agent works in" class="skills-folder-caption" />
+            <ui:Label name="BaseFolderLabel" class="skills-folder-path" />
+            <ui:Button name="ChooseFolderButton" text="Choose..." />
+            <ui:Button name="ResetFolderButton" text="Use Project Folder" />
+        </ui:VisualElement>
+        <ui:Label name="DestinationLabel" class="skills-text" />
+        <ui:Label name="WarningLabel" text="Unity would import the skills' templates from there as if they were your own code. Please choose a folder outside of Assets and Packages." class="skills-text skills-warning" />
+        <ui:VisualElement name="SkillHolder" />
+        <ui:Label text="If your agent looks for skills somewhere else, pick Other and choose that folder. If it doesn't support skills at all, tell it to read the SKILL.md file in the installed skill's folder." class="skills-text" />
+    </ui:VisualElement>
+</ui:UXML>

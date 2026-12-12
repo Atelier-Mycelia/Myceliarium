@@ -1,0 +1,47 @@
+.subwindow-root {
+    flex-direction: row;
+    flex-grow: 1;
+    padding: 10px;
+}
+
+.header {
+    font-size: 24px;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
+}
+
+.multiline-field {
+    min-height: 80px;
+    white-space: normal;
+}
+
+.item-sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+.item-controls {
+    flex-direction: row;
+    margin-bottom: 5px;
+}
+
+.item-control {
+    flex-grow: 1;
+}
+
+/* The panel puts subwindows in a ScrollView, where a list with no height of its own
+   can collapse. */
+.item-list {
+    height: 600px;
+}
+
+.item-label {
+    padding-left: 5px;
+    -unity-text-align: middle-left;
+}
+
+.detail-holder {
+    flex-grow: 1;
+    flex-shrink: 1;
+}

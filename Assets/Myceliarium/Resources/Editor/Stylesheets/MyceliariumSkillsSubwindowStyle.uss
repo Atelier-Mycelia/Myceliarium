@@ -1,0 +1,73 @@
+.skills-root {
+    flex-grow: 1;
+    padding: 20px;
+    font-size: 14px;
+}
+
+.skills-header {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.skills-text {
+    white-space: normal;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.skills-warning {
+    color: rgb(255, 190, 70);
+}
+
+.skills-dropdown {
+    max-width: 600px;
+}
+
+.skills-folder-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.skills-folder-caption {
+    width: 150px;
+}
+
+.skills-folder-path {
+    flex-shrink: 1;
+    white-space: normal;
+    margin-right: 10px;
+}
+
+.skill-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px;
+    margin-top: 5px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.skill-info {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.skill-name {
+    font-size: 16px;
+    -unity-font-style: bold;
+}
+
+.skill-summary {
+    white-space: normal;
+}
+
+.skill-status {
+    margin-top: 4px;
+    -unity-font-style: italic;
+}
+
+.skill-button {
+    width: 90px;
+    height: 30px;
+}

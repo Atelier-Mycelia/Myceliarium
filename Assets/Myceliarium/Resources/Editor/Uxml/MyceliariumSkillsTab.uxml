@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="../Stylesheets/MyceliariumAboutTabStyle.uss" />
+    <ui:VisualElement name="Root" class="tabRoot">
+        <ui:Button text="AI Skills" name="Button" class="tabButton" />
+        <ui:VisualElement name="IconHolder" class="tabIconHolder">
+            <ui:Label picking-mode="Ignore" name="Icon" class="tabIcon" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

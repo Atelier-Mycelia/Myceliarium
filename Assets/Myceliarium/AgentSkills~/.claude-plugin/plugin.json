@@ -1,0 +1,10 @@
+{
+  "name": "myceliarium",
+  "version": "0.1.0",
+  "description": "Skills for building editor control panels with Myceliarium: Control Panels Made Easy (Unity).",
+  "author": {
+    "name": "Atelier Mycelia"
+  },
+  "homepage": "https://github.com/Atelier-Mycelia/Myceliarium/wiki",
+  "repository": "https://github.com/Atelier-Mycelia/Myceliarium"
+}

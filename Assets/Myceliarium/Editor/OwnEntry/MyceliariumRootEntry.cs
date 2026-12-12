@@ -18,6 +18,7 @@ namespace AtMycelia.Myceliarium
             return new IControlPanelEntry[]
             {
                 new MyceliariumAboutEntry(),
+                new MyceliariumSkillsEntry(),
             };
         }
     }

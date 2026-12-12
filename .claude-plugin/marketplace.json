@@ -1,0 +1,16 @@
+{
+  "name": "atelier-mycelia",
+  "owner": {
+    "name": "Atelier Mycelia"
+  },
+  "metadata": {
+    "description": "Agent skills for Atelier Mycelia's Unity packages."
+  },
+  "plugins": [
+    {
+      "name": "myceliarium",
+      "source": "./Assets/Myceliarium/AgentSkills~",
+      "description": "Skills for building editor control panels with Myceliarium."
+    }
+  ]
+}

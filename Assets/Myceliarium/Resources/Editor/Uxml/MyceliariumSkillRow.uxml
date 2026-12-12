@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <ui:VisualElement name="SkillRow" class="skill-row">
+        <ui:VisualElement class="skill-info">
+            <ui:Label name="NameLabel" class="skill-name" />
+            <ui:Label name="SummaryLabel" class="skill-summary" />
+            <ui:Label name="StatusLabel" class="skill-status" />
+        </ui:VisualElement>
+        <ui:Button name="InstallButton" text="Install" class="skill-button" />
+        <ui:Button name="RemoveButton" text="Remove" class="skill-button" />
+    </ui:VisualElement>
+</ui:UXML>

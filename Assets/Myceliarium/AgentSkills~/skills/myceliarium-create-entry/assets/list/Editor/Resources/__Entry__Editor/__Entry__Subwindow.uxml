@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="__Entry__Subwindow.uss" />
+    <ui:VisualElement name="Root" class="subwindow-root">
+        <ui:VisualElement name="ItemSidebar" class="item-sidebar">
+            <ui:Label text="__DisplayName__" class="header" />
+            <ui:VisualElement class="item-controls">
+                <ui:Button text="Add New" name="AddButton" class="item-control" />
+                <ui:Button text="Delete" name="DeleteButton" class="item-control" />
+            </ui:VisualElement>
+            <ui:ListView name="ItemList" show-border="true" class="item-list" />
+        </ui:VisualElement>
+        <ui:VisualElement name="DetailHolder" class="detail-holder">
+            <ui:TextField name="NameField" label="Name" />
+            <ui:TextField name="DescriptionField" label="Description" multiline="true" class="multiline-field" />
+            <ui:IntegerField name="PriceField" label="Price" />
+            <uie:ObjectField name="IconField" label="Icon" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,15 @@
+.subwindow-root {
+    flex-grow: 1;
+    padding: 10px;
+}
+
+.header {
+    font-size: 24px;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
+}
+
+.multiline-field {
+    min-height: 80px;
+    white-space: normal;
+}
