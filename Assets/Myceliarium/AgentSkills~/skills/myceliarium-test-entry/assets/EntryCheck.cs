@@ -354,6 +354,10 @@ public static class EntryCheck
                 $"the list is tall enough to use ({list.resolvedStyle.height}px)");
             yield return CheckAddAndDelete(entry, root);
             yield return EnsureAnItemIsShown(entry);
+            if (list.reorderable)
+            {
+                yield return CheckDragging(entry, root);
+            }
         }
         yield return CheckInnerLists(entry, root);
 
@@ -512,6 +516,51 @@ public static class EntryCheck
             FindList(root).SetSelection(0);
             yield return Wait(SettleSeconds);
         }
+    }
+
+    /// <summary>
+    /// The ListView moves the item in its itemsSource by itself when the user drags one, so
+    /// it's easy to miss that the history has to be told about it.
+    /// </summary>
+    private static IEnumerator CheckDragging(IControlPanelEntry entry, VisualElement root)
+    {
+        var logic = GetLogic(entry);
+        var before = GetItems(root);
+        int to = before.FindIndex(item => item != before[0]);
+        if (to < 0)
+        {
+            Report("SKIP", "the list can be reordered by dragging, but has no two items that differ");
+            yield break;
+        }
+
+        bool wasRecorded = false;
+        Action onHistoryChanged = () => wasRecorded = true;
+        logic.UnsavedChangesMayHaveChanged += onHistoryChanged;
+        FindList(root).viewController.Move(0, to); // What dropping an item does
+        yield return Wait(SettleSeconds);
+        logic.UnsavedChangesMayHaveChanged -= onHistoryChanged;
+
+        var after = GetItems(root);
+        bool isMoved = after.Count == before.Count && after[to] == before[0];
+        Check(isMoved, "dragging an item moves it");
+        if (!wasRecorded || !logic.CanUndo)
+        {
+            Report("FAIL", "dragging an item isn't recorded, so it can't be undone or saved. " +
+                "Handle the ListView's itemIndexChanged with the logic's History.Record, or " +
+                "turn reorderable off.");
+            yield break;
+        }
+
+        logic.Undo();
+        yield return Wait(SettleSeconds);
+        Check(GetItems(root).SequenceEqual(before), "undo reverts dragging");
+        logic.Redo();
+        yield return Wait(SettleSeconds);
+        Check(GetItems(root).SequenceEqual(after), "redo repeats dragging");
+        logic.Undo();
+        yield return Wait(SettleSeconds);
+        FindList(root).SetSelection(0);
+        yield return Wait(SettleSeconds);
     }
 
     /// <summary>

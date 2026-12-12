@@ -43,7 +43,8 @@ namespace ComplexExample
 			{
 				foreach (var bio in Registry.CharacterBios)
 				{
-					_bios.Add(new CharaBio(bio));
+					CharaBio copy = new CharaBio(bio);
+					_bios.Add(copy);
 				}
 			}
 			PadToMinimum();
@@ -67,46 +68,104 @@ namespace ComplexExample
 
 		public void AddBio()
 		{
-			var newBio = new CharaBio(); // Kept, so redoing brings back this same one
-			History.Push(new DelegateCommand(
-				execute: () =>
-				{
-					_bios.Add(newBio);
-					MultiBiosChanged(null);
-				},
-				undo: () =>
-				{
-					_bios.Remove(newBio);
-					PadToMinimum();
-					MultiBiosChanged(null);
-				}));
+			var newBio = new CharaBio(); // Kept so redoing brings back this same one
+			
+			DelegateCommand addingCmd = new DelegateCommand(ExecuteAdd, undo: UndoAdd);
+			void ExecuteAdd()
+			{
+				_bios.Add(newBio);
+				MultiBiosChanged(null);
+			}
+			void UndoAdd()
+			{
+				RemoveExact(newBio);
+				PadToMinimum();
+				MultiBiosChanged(null);
+			}
+
+			History.Push(addingCmd);
+		}
+
+		/// <summary>
+		/// List.Remove and IndexOf go by CharaBio's Equals, which compares values. Those
+		/// could pick another bio that happens to have the same ones, such as a blank.
+		/// </summary>
+		private void RemoveExact(CharaBio bio)
+		{
+			int index = IndexOfExact(bio);
+			if (index >= 0)
+			{
+				_bios.RemoveAt(index);
+			}
+		}
+
+		private int IndexOfExact(CharaBio bio)
+		{
+			return _bios.FindIndex(candidate => ReferenceEquals(candidate, bio));
 		}
 
 		public void DeleteBio(CharaBio bio)
 		{
-			int index = _bios.IndexOf(bio);
+			int index = IndexOfExact(bio);
 			if (index < 0)
 			{
 				return;
 			}
 
 			List<CharaBio> padding = null; // Blanks added to keep the minimum count
-			History.Push(new DelegateCommand(
-				execute: () =>
+			DelegateCommand deletionCmd = new DelegateCommand(ExecDeletion, UndoDeletion);
+
+			void ExecDeletion()
+			{
+				RemoveExact(bio);
+				padding = PadToMinimum();
+				MultiBiosChanged(null);
+			}
+
+			void UndoDeletion()
+			{
+				foreach (var blank in padding)
 				{
-					_bios.Remove(bio);
-					padding = PadToMinimum();
-					MultiBiosChanged(null);
-				},
-				undo: () =>
-				{
-					foreach (var blank in padding)
-					{
-						_bios.Remove(blank);
-					}
-					_bios.Insert(Mathf.Clamp(index, 0, _bios.Count), bio);
-					MultiBiosChanged(bio);
-				}));
+					RemoveExact(blank);
+				}
+				_bios.Insert(Mathf.Clamp(index, 0, _bios.Count), bio);
+				MultiBiosChanged(bio);
+			}
+
+			History.Push(deletionCmd);
+		}
+
+		/// <summary>
+		/// For when the user dragged a bio to another spot in the list. The ListView shows
+		/// our own list and has already moved the bio in it, so the command is only
+		/// recorded, not executed.
+		/// </summary>
+		public void RecordMove(int from, int to)
+		{
+			bool isValid = from != to && IsInRange(from) && IsInRange(to);
+			if (!isValid)
+			{
+				return;
+			}
+
+			DelegateCommand moveCmd = new DelegateCommand(
+				execute: () => Move(from, to),
+				undo: () => Move(to, from));
+			History.Record(moveCmd);
+			MultiBiosChanged(_bios[to]);
+		}
+
+		private bool IsInRange(int index)
+		{
+			return index >= 0 && index < _bios.Count;
+		}
+
+		private void Move(int from, int to)
+		{
+			var bio = _bios[from];
+			_bios.RemoveAt(from);
+			_bios.Insert(to, bio);
+			MultiBiosChanged(bio);
 		}
 
 		/// <summary>
@@ -123,7 +182,8 @@ namespace ComplexExample
 				return null;
 			}
 
-			return edit.ToCommand(ApplyEdit);
+			IUndoableCommand result = edit.ToCommand(ApplyEdit);
+			return result;
 		}
 
 		private void ApplyEdit(FieldEdit edit, object value)
@@ -154,8 +214,9 @@ namespace ComplexExample
 				case "Summary": bio.Summary = (string)value; break;
 				case "SexualHistory": bio.SexualHistory = (string)value; break;
 				default:
-					Debug.LogWarning($"CharaBioLogic: No bio property is mapped " +
-						$"to the field '{fieldName}'.");
+					string logMessage = $"CharaBioLogic: No bio property is mapped " +
+						$"to the field '{fieldName}'.";
+					Debug.LogWarning(logMessage);
 					return false;
 			}
 			return true;

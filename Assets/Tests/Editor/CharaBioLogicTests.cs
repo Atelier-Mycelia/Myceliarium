@@ -167,6 +167,90 @@ namespace AtMycelia.Myceliarium.Tests
 
             Assert.That(_logic.History.CanUndo, Is.False);
         }
+
+        [Test]
+        public void DeleteBio_Undo_WithABlankHigherUp_KeepsTheOrder()
+        {
+            LoadWith(3); // The rest are blanks, for padding
+            DragInUi(5, 1);
+            var orderBefore = new List<CharaBio>(_logic.Bios);
+
+            _logic.DeleteBio(_logic.Bios[0]);
+            _logic.History.Undo();
+
+            AssertOrder(orderBefore);
+        }
+
+        // As the ListView does it: the list changes first, and then we get told
+        private void DragInUi(int from, int to)
+        {
+            var list = (IList<CharaBio>)_logic.Bios;
+            var bio = list[from];
+            list.RemoveAt(from);
+            list.Insert(to, bio);
+            _logic.RecordMove(from, to);
+        }
+
+        // By reference, as blank bios are all equal to each other
+        private void AssertOrder(IReadOnlyList<CharaBio> expected)
+        {
+            Assert.That(_logic.Bios.Count, Is.EqualTo(expected.Count));
+            for (int i = 0; i < expected.Count; i++)
+            {
+                Assert.That(_logic.Bios[i], Is.SameAs(expected[i]), $"at index {i}");
+            }
+        }
+        #endregion
+
+        #region Moving
+        [TestCase(0, 4)]
+        [TestCase(4, 0)]
+        [TestCase(2, 3)]
+        public void RecordMove_UndoAndRedo_RestoreEachOrder(int from, int to)
+        {
+            LoadWith(10);
+            var original = new List<CharaBio>(_logic.Bios);
+
+            DragInUi(from, to);
+            var moved = new List<CharaBio>(_logic.Bios);
+            Assert.That(moved[to], Is.SameAs(original[from])); // Not moved a second time
+            Assert.That(_logic.HasUnsavedChanges, Is.True);
+
+            _logic.History.Undo();
+            AssertOrder(original);
+            Assert.That(_logic.HasUnsavedChanges, Is.False);
+
+            _logic.History.Redo();
+            AssertOrder(moved);
+        }
+
+        [Test]
+        public void RecordMove_RaisesBiosChangedWithTheMovedBio_EachTime()
+        {
+            LoadWith(10);
+            var bio = _logic.Bios[1];
+            var shown = new List<CharaBio>();
+            _logic.MultiBiosChanged += shown.Add;
+
+            DragInUi(1, 6);
+            _logic.History.Undo();
+            _logic.History.Redo();
+
+            Assert.That(shown.Count, Is.EqualTo(3));
+            Assert.That(shown, Has.All.SameAs(bio));
+        }
+
+        [TestCase(3, 3)]
+        [TestCase(-1, 2)]
+        [TestCase(2, 10)]
+        public void RecordMove_ToNowhere_RecordsNothing(int from, int to)
+        {
+            LoadWith(10);
+
+            _logic.RecordMove(from, to);
+
+            Assert.That(_logic.History.CanUndo, Is.False);
+        }
         #endregion
 
         #region Edits

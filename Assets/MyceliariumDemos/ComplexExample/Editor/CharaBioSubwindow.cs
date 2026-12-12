@@ -40,6 +40,8 @@ namespace ComplexExample
 			_entryListView.fixedItemHeight = _entryHeight;
 			_entryListView.reorderable = true;
 			_entryListView.itemsSource = (IList)_bios;
+			//_entryListView.reorderMode = ListViewReorderMode.Animated;
+			// ^Leave this here in case we decide to support animated reorder later on
 
 			_detailView.style.flexGrow = 1;
 			_detailHolder.Add(_detailView);
@@ -90,6 +92,7 @@ namespace ComplexExample
 				_entryListView.makeItem = EntryListMakeItem;
 				_entryListView.bindItem = EntryListBindItem;
 				_entryListView.selectedIndicesChanged += OnEntryListSelectedIndexChanged;
+				_entryListView.itemIndexChanged += OnBioDragged;
 				CharaBioViewSignals.BioStateChanged += OnBioStateChanged;
 
 				_addBioButton.clicked += OnAddBioButtonClicked;
@@ -100,12 +103,24 @@ namespace ComplexExample
 				_entryListView.makeItem = null;
 				_entryListView.bindItem = null;
 				_entryListView.selectedIndicesChanged -= OnEntryListSelectedIndexChanged;
+				_entryListView.itemIndexChanged -= OnBioDragged;
 
 				CharaBioViewSignals.BioStateChanged -= OnBioStateChanged;
 
 				_addBioButton.clicked -= OnAddBioButtonClicked;
 				_deleteBioButton.clicked -= OnDeleteBioButtonClicked;
 			}
+		}
+
+		/// <summary>
+		/// By now, the ListView has already moved the bio in the list.
+		/// </summary>
+		private void OnBioDragged(int from, int to)
+		{
+			// So that an edit in progress comes before the move in the history
+			_detailView.FlushFieldsToBio();
+			CommitPendingEdits();
+			CharaBioViewSignals.BioMoved(from, to);
 		}
 
 		private void OnBioStateChanged(CharaBio prevState, CharaBio currentState)

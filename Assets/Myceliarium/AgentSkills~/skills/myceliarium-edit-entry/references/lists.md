@@ -83,10 +83,30 @@ private void Move(int from, int to)
 }
 ```
 
-Prefer buttons over the `ListView`'s `reorderable`. That one moves items in its `itemsSource`
-by itself, which here is the logic's own list, so the change bypasses the history.
+### By dragging
 
-Before adding this, check whether the game refers to items by their position in the list. If
+With `reorderable` on, the `ListView` moves the item in its `itemsSource` by itself, which here
+is the logic's own list. The history doesn't know about that, so it has to be told. Use
+`Record` instead of `Push`, or the item gets moved twice:
+
+```csharp
+public void RecordMove(int from, int to)
+{
+    History.Record(new DelegateCommand(
+        execute: () => Move(from, to),
+        undo: () => Move(to, from)));
+    ItemsChanged(_items[to]);
+}
+```
+
+In the subwindow, handle the `ListView`'s `itemIndexChanged` (in both branches of `SetSubs`).
+Call `CommitPendingEdits()` there, then raise an event with the two indices for the entry to
+pass on to `RecordMove`. If the list is turned into another one before being shown (sorted or
+filtered, say), the indices won't match the logic's, so use buttons instead.
+
+### Before adding either
+
+Check whether the game refers to items by their position in the list. If
 it does, reordering breaks those references, so tell the user.
 
 ## Sort

@@ -24,6 +24,7 @@ namespace ComplexExample
 			{
 				CharaBioViewSignals.BioAddRequested += OnBioAddRequested;
 				CharaBioViewSignals.BioDeletionRequested += OnDeleteBioRequested;
+				CharaBioViewSignals.BioMoved += OnBioMoved;
 				if (BioLogic != null)
 				{
 					BioLogic.MultiBiosChanged += OnMultiBiosChanged;
@@ -34,6 +35,7 @@ namespace ComplexExample
 			{
 				CharaBioViewSignals.BioAddRequested -= OnBioAddRequested;
 				CharaBioViewSignals.BioDeletionRequested -= OnDeleteBioRequested;
+				CharaBioViewSignals.BioMoved -= OnBioMoved;
 				if (BioLogic != null)
 				{
 					BioLogic.MultiBiosChanged -= OnMultiBiosChanged;
@@ -52,6 +54,11 @@ namespace ComplexExample
 		private void OnDeleteBioRequested(CharaBio bio)
 		{
 			BioLogic.DeleteBio(bio);
+		}
+
+		private void OnBioMoved(int from, int to)
+		{
+			BioLogic.RecordMove(from, to);
 		}
 
 		private void OnMultiBiosChanged(CharaBio bioToShow)
