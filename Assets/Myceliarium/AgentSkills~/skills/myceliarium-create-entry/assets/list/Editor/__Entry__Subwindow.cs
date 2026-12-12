@@ -160,7 +160,8 @@ namespace __Namespace__.Editor
         /// </summary>
         public void ShowItem(__Item__ item)
         {
-            Select(_listView.itemsSource.IndexOf(item));
+            int index = _listView.itemsSource.IndexOf(item);
+            Select(index);
         }
 
         public void RefreshList()

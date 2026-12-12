@@ -45,8 +45,9 @@ namespace __Namespace__.Editor
                     string fieldDescription = field == null ?
                         "a field that isn't in the uxml" :
                         $"{field.GetType().Name} '{field.name}'";
-                    UnityEngine.Debug.LogWarning($"UitkFieldValues: can't show a value in " +
-                        $"{fieldDescription}.");
+                    string logMessage = $"UitkFieldValues: can't show a value in " +
+                        $"{fieldDescription}.";
+                    UnityEngine.Debug.LogWarning(logMessage);
                     break;
             }
         }

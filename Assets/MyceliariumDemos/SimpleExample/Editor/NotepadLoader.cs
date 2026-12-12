@@ -1,20 +1,13 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using AtMycelia.Myceliarium;
 using AtMycelia;
+using AtMycelia.Myceliarium;
 
 namespace SimpleExample
 {
-    public class NotepadLoader : ControlPanelEntryLoader
+    public class NotepadLoader : ImmediateEntryLoader
     {
-        protected override IEnumerator LoadProcess(IControlPanelEntry toLoadFor, Action onComplete)
+        protected override object Read()
         {
-            _loadResult = SOUtils.EnsureSOExists<NoteContents>("SimpleExample", "NotepadContents");
-            onComplete?.Invoke();
-            yield break;
+            return SOUtils.EnsureSOExists<NoteContents>("SimpleExample", "NotepadContents");
         }
     }
-
 }

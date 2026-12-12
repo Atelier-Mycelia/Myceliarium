@@ -27,7 +27,8 @@ namespace __Namespace__.Editor
 
             // The UI already shows the new value, so this command gets recorded rather
             // than executed. It runs when undoing and redoing.
-            return edit.ToCommand(ApplyEdit);
+            IUndoableCommand editCmd = edit.ToCommand(ApplyEdit);
+            return editCmd;
         }
 
         private void ApplyEdit(FieldEdit edit, object value)

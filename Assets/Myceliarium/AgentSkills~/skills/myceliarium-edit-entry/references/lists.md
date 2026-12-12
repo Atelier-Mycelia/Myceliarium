@@ -40,17 +40,21 @@ public void DuplicateItem(Weapon item)
     }
 
     var duplicate = new Weapon(item);
-    History.Push(new DelegateCommand(
-        execute: () =>
-        {
-            _items.Insert(index + 1, duplicate);
-            ItemsChanged(duplicate);
-        },
-        undo: () =>
-        {
-            _items.RemoveAt(index + 1);
-            ItemsChanged(item);
-        }));
+    var duplicationCmd = new DelegateCommand(ExecDuplication, UndoDuplication);
+
+    void ExecDuplication()
+    {
+        _items.Insert(index + 1, duplicate);
+        ItemsChanged(duplicate);
+    }
+
+    void UndoDuplication()
+    {
+        _items.RemoveAt(index + 1);
+        ItemsChanged(item);
+    }
+
+    History.Push(duplicationCmd);
 }
 ```
 
@@ -69,9 +73,10 @@ public void MoveItem(Weapon item, int offset)
         return;
     }
 
-    History.Push(new DelegateCommand(
+    var moveCmd = new DelegateCommand(
         execute: () => Move(from, to),
-        undo: () => Move(to, from)));
+        undo: () => Move(to, from));
+    History.Push(moveCmd);
 }
 
 private void Move(int from, int to)
@@ -92,9 +97,10 @@ is the logic's own list. The history doesn't know about that, so it has to be to
 ```csharp
 public void RecordMove(int from, int to)
 {
-    History.Record(new DelegateCommand(
+    var moveCmd = new DelegateCommand(
         execute: () => Move(from, to),
-        undo: () => Move(to, from)));
+        undo: () => Move(to, from));
+    History.Record(moveCmd);
     ItemsChanged(_items[to]);
 }
 ```
@@ -116,11 +122,18 @@ public void SortByName()
 {
     var before = new List<Weapon>(_items);
     var after = new List<Weapon>(_items);
-    after.Sort((a, b) => string.Compare(a.displayName, b.displayName,
-        StringComparison.OrdinalIgnoreCase));
-    History.Push(new DelegateCommand(
+    after.Sort(CompareNames);
+
+    var sortCmd = new DelegateCommand(
         execute: () => ReplaceItems(after),
-        undo: () => ReplaceItems(before)));
+        undo: () => ReplaceItems(before));
+    History.Push(sortCmd);
+}
+
+private static int CompareNames(Weapon first, Weapon second)
+{
+    return string.Compare(first.displayName, second.displayName,
+        StringComparison.OrdinalIgnoreCase);
 }
 
 private void ReplaceItems(List<Weapon> newItems)
@@ -175,17 +188,21 @@ bonuses = other.bonuses.ConvertAll(bonus => new WeaponBonus(bonus));
 public void AddBonus(Weapon weapon)
 {
     var bonus = new WeaponBonus();
-    History.Push(new DelegateCommand(
-        execute: () =>
-        {
-            weapon.bonuses.Add(bonus);
-            ItemChangedByHistory(weapon);
-        },
-        undo: () =>
-        {
-            weapon.bonuses.Remove(bonus);
-            ItemChangedByHistory(weapon);
-        }));
+    var additionCmd = new DelegateCommand(ExecAddition, UndoAddition);
+
+    void ExecAddition()
+    {
+        weapon.bonuses.Add(bonus);
+        ItemChangedByHistory(weapon);
+    }
+
+    void UndoAddition()
+    {
+        weapon.bonuses.Remove(bonus);
+        ItemChangedByHistory(weapon);
+    }
+
+    History.Push(additionCmd);
 }
 
 public void RemoveBonus(Weapon weapon, WeaponBonus bonus)
@@ -196,17 +213,21 @@ public void RemoveBonus(Weapon weapon, WeaponBonus bonus)
         return;
     }
 
-    History.Push(new DelegateCommand(
-        execute: () =>
-        {
-            weapon.bonuses.RemoveAt(index);
-            ItemChangedByHistory(weapon);
-        },
-        undo: () =>
-        {
-            weapon.bonuses.Insert(index, bonus);
-            ItemChangedByHistory(weapon);
-        }));
+    var removalCmd = new DelegateCommand(ExecRemoval, UndoRemoval);
+
+    void ExecRemoval()
+    {
+        weapon.bonuses.RemoveAt(index);
+        ItemChangedByHistory(weapon);
+    }
+
+    void UndoRemoval()
+    {
+        weapon.bonuses.Insert(index, bonus);
+        ItemChangedByHistory(weapon);
+    }
+
+    History.Push(removalCmd);
 }
 
 private IUndoableCommand CreateBonusCommand(FieldEdit edit, WeaponBonus bonus)
@@ -216,11 +237,16 @@ private IUndoableCommand CreateBonusCommand(FieldEdit edit, WeaponBonus bonus)
         return null;
     }
 
-    return edit.ToCommand((sameEdit, value) =>
+    IUndoableCommand editCmd = edit.ToCommand(ApplyBonusEdit);
+
+    void ApplyBonusEdit(FieldEdit sameEdit, object value)
     {
         TrySetBonus(bonus, sameEdit.Field.name, value);
-        ItemChangedByHistory(_items.Find(weapon => weapon.bonuses.Contains(bonus)));
-    });
+        Weapon owner = _items.Find(weapon => weapon.bonuses.Contains(bonus));
+        ItemChangedByHistory(owner);
+    }
+
+    return editCmd;
 }
 
 private static bool TrySetBonus(WeaponBonus bonus, string fieldName, object value)
@@ -262,7 +288,8 @@ private void ShowBonuses(Weapon weapon)
 
     foreach (var bonus in weapon.bonuses)
     {
-        _bonusHolder.Add(MakeBonusRow(bonus));
+        VisualElement row = MakeBonusRow(bonus);
+        _bonusHolder.Add(row);
     }
 }
 
@@ -282,12 +309,15 @@ private VisualElement MakeBonusRow(WeaponBonus bonus)
     row.Add(amountField);
 
     var removeButton = new Button { text = "X", tooltip = "Take this bonus out" };
-    removeButton.clicked += () =>
+    removeButton.clicked += OnRemoveClicked;
+    row.Add(removeButton);
+
+    void OnRemoveClicked()
     {
         CommitPendingEdits();
         RemoveBonusRequested(_shownItem, bonus);
-    };
-    row.Add(removeButton);
+    }
+
     return row;
 }
 

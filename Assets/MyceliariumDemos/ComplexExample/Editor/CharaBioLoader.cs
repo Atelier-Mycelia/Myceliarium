@@ -1,20 +1,13 @@
 using AtMycelia;
 using AtMycelia.Myceliarium;
-using System;
-using System.Collections;
 
 namespace ComplexExample
 {
-	public class CharaBioLoader : ControlPanelEntryLoader
+	public class CharaBioLoader : ImmediateEntryLoader
 	{
-		protected override IEnumerator LoadProcess(IControlPanelEntry toLoadFor, 
-			Action onComplete = null)
+		protected override object Read()
 		{
-			_loadResult = SOUtils.EnsureSOExists<CharaBioRegistry>("ComplexExample",
-				"CharaBioRegistry");
-			onComplete?.Invoke();
-			yield break;
+			return SOUtils.EnsureSOExists<CharaBioRegistry>("ComplexExample", "CharaBioRegistry");
 		}
-
 	}
 }

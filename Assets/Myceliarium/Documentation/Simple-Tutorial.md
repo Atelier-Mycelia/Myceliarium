@@ -92,7 +92,13 @@ Logics raise their own events for anyone who needs to react to a change (like th
 ## Custom Loader Code
 Note: If your entry has no data to load from disk, you can skip this section.
 
-Create a class that inherits from `ControlPanelEntryLoader`. Override `LoadProcess` and make sure that the result is stored in the `_loadResult` field inherited from `ControlPanelEntryLoader`, then call `onComplete`. The entry hands that result to your logic's `AdoptState`. For reference, you may want to see the `NotepadLoader` class.
+Which class to inherit from depends on where your data comes from:
+- **Data that's available right away**, like ScriptableObjects and other assets: inherit from `ImmediateEntryLoader` and override `object Read()` so that it returns the data. That's all there is to it. For reference, you may want to see the `NotepadLoader` class.
+- **Data you need to wait for**, like something you get from a server: inherit from `ControlPanelEntryLoader` and override `LoadProcess`, which is a coroutine. Once you have the data, store it in the inherited `_loadResult` field, then call `onComplete`.
+
+Either way, the entry hands the result to your logic's `AdoptState`.
+
+Note: `ImmediateEntryLoader` is available from version 0.7.1 onwards. In earlier versions, use `ControlPanelEntryLoader` for everything.
 
 ## Custom Saver Code
 Note: If the subwindow you want to code has no state you want to save to disk, you can skip this section.

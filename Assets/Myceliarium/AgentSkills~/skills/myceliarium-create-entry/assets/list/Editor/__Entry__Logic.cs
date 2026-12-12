@@ -17,7 +17,8 @@ namespace __Namespace__.Editor
             {
                 foreach (var item in asset.Items)
                 {
-                    _items.Add(new __Item__(item));
+                    var copy = new __Item__(item);
+                    _items.Add(copy);
                 }
             }
         }
@@ -28,17 +29,21 @@ namespace __Namespace__.Editor
         public void AddItem()
         {
             var newItem = new __Item__(); // Made out here so redoing brings back this same one
-            History.Push(new DelegateCommand(
-                execute: () =>
-                {
-                    _items.Add(newItem);
-                    ItemsChanged(newItem);
-                },
-                undo: () =>
-                {
-                    _items.Remove(newItem);
-                    ItemsChanged(null);
-                }));
+            var additionCmd = new DelegateCommand(ExecAddition, UndoAddition);
+
+            void ExecAddition()
+            {
+                _items.Add(newItem);
+                ItemsChanged(newItem);
+            }
+
+            void UndoAddition()
+            {
+                _items.Remove(newItem);
+                ItemsChanged(null);
+            }
+
+            History.Push(additionCmd);
         }
 
         /// <summary>
@@ -55,17 +60,21 @@ namespace __Namespace__.Editor
                 return;
             }
 
-            History.Push(new DelegateCommand(
-                execute: () =>
-                {
-                    _items.RemoveAt(index);
-                    ItemsChanged(null);
-                },
-                undo: () =>
-                {
-                    _items.Insert(index, item);
-                    ItemsChanged(item);
-                }));
+            var deletionCmd = new DelegateCommand(ExecDeletion, UndoDeletion);
+
+            void ExecDeletion()
+            {
+                _items.RemoveAt(index);
+                ItemsChanged(null);
+            }
+
+            void UndoDeletion()
+            {
+                _items.Insert(index, item);
+                ItemsChanged(item);
+            }
+
+            History.Push(deletionCmd);
         }
 
         public override IUndoableCommand CreateEditCommand(FieldEdit edit)
@@ -79,8 +88,9 @@ namespace __Namespace__.Editor
 
             // The UI already shows the new value, so this command gets recorded rather
             // than executed. It runs when undoing and redoing.
+            IUndoableCommand editCmd = edit.ToCommand(ApplyEdit);
             ItemEdited();
-            return edit.ToCommand(ApplyEdit);
+            return editCmd;
         }
 
         /// <summary>

@@ -10,8 +10,7 @@ examples use `WeaponData` as the user's type and `Weapons` as the entry.
 ## Loader: find the assets
 
 ```csharp
-protected override IEnumerator LoadProcess(IControlPanelEntry toLoadFor,
-    Action onComplete = null)
+protected override object Read()
 {
     var assets = new List<WeaponData>();
     foreach (string guid in AssetDatabase.FindAssets("t:WeaponData"))
@@ -23,11 +22,14 @@ protected override IEnumerator LoadProcess(IControlPanelEntry toLoadFor,
             assets.Add(asset);
         }
     }
-    assets.Sort((a, b) => EditorUtility.NaturalCompare(a.name, b.name));
 
-    _loadResult = assets;
-    onComplete?.Invoke();
-    yield break;
+    assets.Sort(CompareNames);
+    return assets;
+}
+
+private static int CompareNames(WeaponData first, WeaponData second)
+{
+    return EditorUtility.NaturalCompare(first.name, second.name);
 }
 ```
 

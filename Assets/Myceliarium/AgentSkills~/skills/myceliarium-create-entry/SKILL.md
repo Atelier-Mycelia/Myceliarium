@@ -27,7 +27,7 @@ the common ones, so start from them instead of writing the classes from scratch.
   there, point the user to https://github.com/Atelier-Mycelia/Myceliarium/wiki instead of
   guessing at an install. The source is in `Library/PackageCache/com.ateliermycelia.myceliarium@*/`
   (or `Packages/`, or `Assets/Myceliarium` in its own repo). Read it when unsure about an API.
-  If it has no `Editor/Undo/ControlPanelEntryLogic.cs`, it's too old for these templates, and
+  If it has no `Editor/SaveLoad/ImmediateEntryLoader.cs`, it's too old for these templates, and
   the user needs to update it.
 - **Panel:** search the project's own code for classes deriving from `ControlPanel`. Their
   `EntrySuperType` and `SaverSuperType` are the interfaces the new entry and saver have to

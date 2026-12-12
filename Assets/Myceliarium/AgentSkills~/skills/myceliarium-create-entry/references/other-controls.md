@@ -54,9 +54,10 @@ item in a logic that keeps its items in `_items`:
 ```csharp
 public void MoveItem(int from, int to)
 {
-    History.Push(new DelegateCommand(
+    var moveCmd = new DelegateCommand(
         execute: () => Move(from, to),
-        undo: () => Move(to, from)));
+        undo: () => Move(to, from));
+    History.Push(moveCmd);
 }
 
 private void Move(int from, int to)

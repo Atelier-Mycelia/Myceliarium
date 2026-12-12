@@ -47,8 +47,9 @@ namespace __Namespace__.Editor
             bool isMapped = fieldName != null && _accessors.ContainsKey(fieldName);
             if (!isMapped)
             {
-                Debug.LogWarning($"__Entry__Fields: nothing is mapped to '{fieldName}', " +
-                    $"so the edit to it was ignored.");
+                string logMessage = $"__Entry__Fields: nothing is mapped to '{fieldName}', " +
+                    $"so the edit to it was ignored.";
+                Debug.LogWarning(logMessage);
                 return false;
             }
 

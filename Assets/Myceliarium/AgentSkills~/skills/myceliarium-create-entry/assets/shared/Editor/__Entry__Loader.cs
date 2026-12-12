@@ -1,22 +1,17 @@
-using System;
-using System.Collections;
 using AtMycelia;
 using AtMycelia.Myceliarium;
 
 namespace __Namespace__.Editor
 {
-    public class __Entry__Loader : ControlPanelEntryLoader
+    public class __Entry__Loader : ImmediateEntryLoader
     {
         // Under Assets/Resources, so the game can load it at runtime too
         private const string ResourcesFolder = "__Entry__";
         private const string AssetName = "__Entry__Asset";
 
-        protected override IEnumerator LoadProcess(IControlPanelEntry toLoadFor,
-            Action onComplete = null)
+        protected override object Read()
         {
-            _loadResult = FindOrCreateAsset();
-            onComplete?.Invoke();
-            yield break;
+            return FindOrCreateAsset();
         }
 
         public static __Entry__Asset FindOrCreateAsset()

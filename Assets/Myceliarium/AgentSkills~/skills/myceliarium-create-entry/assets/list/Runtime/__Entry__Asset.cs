@@ -19,7 +19,8 @@ namespace __Namespace__
             var copies = new List<__Item__>();
             foreach (var item in newItems)
             {
-                copies.Add(new __Item__(item));
+                var copy = new __Item__(item);
+                copies.Add(copy);
             }
             _items = copies;
         }
