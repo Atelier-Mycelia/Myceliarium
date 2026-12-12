@@ -1,4 +1,4 @@
-This page covers what you need to install Myceliarium and the concepts behind it. For an overview, see [Home](Home.md).
+This page covers what you need to install Myceliarium and the concepts behind it. For an overview, see [the main page](Home.md).
 
 ## Requirements
 
@@ -25,9 +25,11 @@ First, make sure to install the Atelier Mycelia Common Lib through the instructi
 Note: Outside its own repo, Myceliarium is **not** meant to be installed as something copy-pasted to your Assets folder. It's UPM only. 
 
 ## Connecting To Your Codebase
-For context: Myceliarium is set up with an Assembly Definition. This means that if you want some part of your codebase to be able to use that plugin, you'll need said part set up under an Assembly Definition too. If you don't know how to do that, take a look [here](https://embrace.io/blog/getting-started-with-assembly-definitions-in-unity/).
+If your project doesn't use Assembly Definitions, just put the code that uses Myceliarium in a folder named `Editor`. Unity connects the two for you.
 
-After you've made your AD, make sure it references the following:
+If the code that'll use Myceliarium **is** under an Assembly Definition (or you'd like it to be, which helps keep bigger projects tidy), that AD needs to reference Myceliarium. If you're new to ADs, take a look [here](https://embrace.io/blog/getting-started-with-assembly-definitions-in-unity/).
+
+Make sure the AD is Editor-only (under Platforms, have just Editor ticked) and that it references the following:
 - AtMycelia.Common.Core
 - AtMycelia.Common.Editor
 - AtMycelia.Myceliarium.Editor
